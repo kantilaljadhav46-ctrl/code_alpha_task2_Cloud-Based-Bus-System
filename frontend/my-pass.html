@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Bus Passes - Bus Pass System</title>
+  <link rel="stylesheet" href="css/style.css?v=1.0.0">
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container">
+      <h1 class="logo">🚌 BusPass System</h1>
+      <ul class="nav-links">
+        <li><a href="/">Home</a></li>
+        <li><a href="/buses">Buses</a></li>
+        <li id="authLinks">
+          <a href="/login">Login</a>
+          <a href="/register" class="btn-primary">Register</a>
+        </li>
+        <li id="userLinks" style="display: none;">
+          <a href="/my-pass" class="active">My Pass</a>
+          <a href="#" onclick="logout()">Logout</a>
+        </li>
+      </ul>
+    </div>
+  </nav>
+
+  <div class="container">
+    <h2 class="page-title">My Bus Passes</h2>
+    
+    <div id="loadingMessage" class="text-center">
+      <p>Loading your passes...</p>
+    </div>
+
+    <div id="noPassesMessage" class="text-center" style="display: none;">
+      <p>You haven't booked any passes yet.</p>
+      <a href="/buses" class="btn">Browse Available Buses</a>
+    </div>
+
+    <div id="passesContainer" class="passes-grid" style="display: none;"></div>
+  </div>
+
+  <!-- Modal for pass details -->
+  <div id="passModal" class="modal" style="display: none;">
+    <div class="modal-content">
+      <span class="close-btn" onclick="closeModal()">&times;</span>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <div class="container">
+      <p>&copy; 2024 Cloud-Based Bus Pass System. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <script>
+    // Check authentication
+  const token = localStorage.getItem('token');
+  const userRole = localStorage.getItem('userRole');
+
+    if (!token) {
+      alert('Please login to view your passes');
+      window.location.href = '/login';
+    } else {
+      document.getElementById('authLinks').style.display = 'none';
+      document.getElementById('userLinks').style.display = 'block';
+      
+      if (userRole === 'admin') {
+      const adminLink = document.createElement('a');
+        adminLink.href = '/admin';
+        adminLink.textContent = 'Admin Dashboard';
+        adminLink.style.marginRight = '10px';
+        document.getElementById('userLinks').prepend(adminLink);
+      }
+    }
+
+    function logout() {
+      localStorage.removeItem('token');
+      localStorage.removeItem('userId');
+      localStorage.removeItem('userName');
+      localStorage.removeItem('userEmail');
+      localStorage.removeItem('userRole');
+      window.location.href = '/';
+    }
+
+    // Load user's bookings
+    async function loadMyPasses() {
+    try {
+      const response = await fetch('/api/bookings/my-passes', {
+        headers: {
+           'Authorization': `Bearer ${token}`
+         }
+       });
+       
+      const data = await response.json();
+
+        document.getElementById('loadingMessage').style.display = 'none';
+
+        if (data.success && data.count > 0) {
+        const container = document.getElementById('passesContainer');
+        container.innerHTML = '';
+
+          data.data.forEach(booking => {
+          const passCard = document.createElement('div');
+            passCard.className = 'pass-card';
+            
+           const statusClass = booking.status.toLowerCase();
+            
+           passCard.innerHTML = `
+              <div class="pass-header">
+                <h3>${booking.busDetails.name}</h3>
+                <span class="status-badge ${statusClass}">${booking.status.toUpperCase()}</span>
+              </div>
+              <div class="pass-details">
+                <p><strong>Pass ID:</strong> ${booking.passId}</p>
+                <p><strong>Route:</strong> ${booking.busDetails.route.from} → ${booking.busDetails.route.to}</p>
+                <p><strong>Journey Date:</strong> ${new Date(booking.journeyDate).toLocaleDateString()}</p>
+                <p><strong>Departure:</strong> ${booking.busDetails.timing.departure}</p>
+                <p><strong>Arrival:</strong> ${booking.busDetails.timing.arrival}</p>
+                <p><strong>Bus Type:</strong> ${booking.busDetails.busType}</p>
+                <p><strong>Seats:</strong> ${booking.seatNumber}</p>
+                <p><strong>Total Price:</strong> ₹${booking.price}</p>
+                <p><strong>Booking Date:</strong> ${new Date(booking.bookingDate).toLocaleString()}</p>
+              </div>
+              <div class="pass-actions">
+                <button class="btn" onclick="viewPassDetails('${booking._id}')">View Details</button>
+                ${booking.status === 'confirmed' ? `
+                  <button class="btn btn-danger" onclick="cancelPass('${booking._id}')">Cancel Pass</button>
+                ` : ''}
+              </div>
+            `;
+          container.appendChild(passCard);
+          });
+
+        container.style.display = 'grid';
+        } else {
+          document.getElementById('noPassesMessage').style.display = 'block';
+        }
+      } catch (error) {
+      console.error('Error loading passes:', error);
+        document.getElementById('loadingMessage').innerHTML = '<p>Error loading passes. Please refresh the page.</p>';
+      }
+    }
+
+    function viewPassDetails(bookingId) {
+      window.location.href = `/book?busId=${bookingId}`;
+    }
+
+    async function cancelPass(bookingId) {
+      if (!confirm('Are you sure you want to cancel this pass?')) {
+      return;
+      }
+
+    try {
+      const response = await fetch(`/api/bookings/${bookingId}`, {
+        method: 'DELETE',
+        headers: {
+           'Authorization': `Bearer ${token}`
+         }
+       });
+
+      const data = await response.json();
+
+        if (response.ok && data.success) {
+         alert('Pass cancelled successfully');
+         loadMyPasses();
+       } else {
+         alert(data.message || 'Failed to cancel pass');
+       }
+     } catch (error) {
+      console.error('Error cancelling pass:', error);
+       alert('Server error. Please try again.');
+     }
+    }
+
+    function closeModal() {
+      document.getElementById('passModal').style.display = 'none';
+    }
+
+    // Load passes on page load
+    loadMyPasses();
+  </script>
+</body>
+</html>

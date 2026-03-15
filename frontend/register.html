@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Register - Bus Pass System</title>
+  <link rel="stylesheet" href="css/style.css?v=1.0.0">
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container">
+      <h1 class="logo">🚌 BusPass System</h1>
+      <ul class="nav-links">
+        <li><a href="/">Home</a></li>
+        <li><a href="/buses">Buses</a></li>
+        <li id="authLinks">
+          <a href="/login">Login</a>
+          <a href="/register" class="btn-primary active">Register</a>
+        </li>
+      </ul>
+    </div>
+  </nav>
+
+  <div class="form-container">
+    <div class="form-card">
+      <h2>Create Your Account</h2>
+      <form id="registerForm">
+        <div class="form-group">
+          <label for="name">Full Name</label>
+          <input type="text" id="name" name="name" required placeholder="Enter your full name">
+        </div>
+
+        <div class="form-group">
+          <label for="email">Email Address</label>
+          <input type="email" id="email" name="email" required placeholder="Enter your email">
+        </div>
+
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input type="password" id="password" name="password" required placeholder="Create a password (min 6 characters)">
+        </div>
+
+        <button type="submit" class="btn btn-block">Register</button>
+
+        <div class="form-footer">
+          <p>Already have an account? <a href="/login">Login here</a></p>
+        </div>
+
+        <div id="message" class="message"></div>
+      </form>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <div class="container">
+      <p>&copy; 2024 Cloud-Based Bus Pass System. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <script>
+    // Check if already logged in
+  const existingToken = localStorage.getItem('token');
+    if (existingToken) {
+      window.location.href = '/buses';
+    }
+
+    document.getElementById('registerForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+    const name = document.getElementById('name').value;
+    const email = document.getElementById('email').value;
+    const password = document.getElementById('password').value;
+    const messageDiv = document.getElementById('message');
+
+    try {
+      const response = await fetch('/api/auth/register', {
+         method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+         },
+         body: JSON.stringify({ name, email, password })
+       });
+
+     const data = await response.json();
+
+       if (response.ok && data.success) {
+          // Save user data to localStorage
+         localStorage.setItem('token', data.data.token);
+         localStorage.setItem('userId', data.data._id);
+         localStorage.setItem('userName', data.data.name);
+         localStorage.setItem('userEmail', data.data.email);
+         localStorage.setItem('userRole', data.data.role);
+
+        messageDiv.className = 'message success';
+        messageDiv.textContent = 'Registration successful! Redirecting...';
+          
+          // Redirect to buses page
+         setTimeout(() => {
+           window.location.href = '/buses';
+         }, 1000);
+       } else {
+        messageDiv.className = 'message error';
+        messageDiv.textContent = data.message || 'Registration failed';
+       }
+     } catch (error) {
+      console.error('Error:', error);
+      messageDiv.className = 'message error';
+      messageDiv.textContent = 'Server error. Please try again.';
+     }
+   });
+  </script>
+</body>
+</html>

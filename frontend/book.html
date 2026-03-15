@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Book Bus Pass - Bus Pass System</title>
+  <link rel="stylesheet" href="css/style.css?v=1.0.0">
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container">
+      <h1 class="logo">🚌 BusPass System</h1>
+      <ul class="nav-links">
+        <li><a href="/">Home</a></li>
+        <li><a href="/buses">Buses</a></li>
+        <li id="authLinks">
+          <a href="/login">Login</a>
+          <a href="/register" class="btn-primary">Register</a>
+        </li>
+        <li id="userLinks" style="display: none;">
+          <a href="/my-pass">My Pass</a>
+          <a href="#" onclick="logout()">Logout</a>
+        </li>
+      </ul>
+    </div>
+  </nav>
+
+  <div class="form-container">
+    <div class="form-card">
+      <h2>Book Your Bus Pass</h2>
+      
+      <div id="busDetails" class="bus-details-box"></div>
+
+      <form id="bookingForm">
+        <input type="hidden" id="busId">
+
+        <div class="form-group">
+          <label for="journeyDate">Journey Date</label>
+          <input type="date" id="journeyDate" name="journeyDate" required min="">
+        </div>
+
+        <div class="form-group">
+          <label for="seatNumber">Number of Seats</label>
+          <input type="number" id="seatNumber" name="seatNumber" required min="1" max="10" value="1">
+        </div>
+
+        <div class="form-group">
+          <label for="passengerName">Passenger Name</label>
+          <input type="text" id="passengerName" name="passengerName" required readonly>
+        </div>
+
+        <div class="form-group">
+          <label for="passengerEmail">Passenger Email</label>
+          <input type="email" id="passengerEmail" name="passengerEmail" required readonly>
+        </div>
+
+        <div class="price-summary">
+          <h3>Price Summary</h3>
+          <p>Price per seat: ₹<span id="pricePerSeat">0</span></p>
+          <p>Number of seats: <span id="numSeats">1</span></p>
+          <hr>
+          <p><strong>Total Price: ₹<span id="totalPrice">0</span></strong></p>
+        </div>
+
+        <button type="submit" class="btn btn-block">Confirm Booking</button>
+
+        <div id="message" class="message"></div>
+      </form>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <div class="container">
+      <p>&copy; 2024 Cloud-Based Bus Pass System. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <script>
+    // Check authentication
+  const token = localStorage.getItem('token');
+  const userRole = localStorage.getItem('userRole');
+  const userName = localStorage.getItem('userName');
+  const userEmail = localStorage.getItem('userEmail');
+
+    if (!token) {
+      alert('Please login to book a bus pass');
+      window.location.href = '/login';
+    } else {
+      document.getElementById('authLinks').style.display = 'none';
+      document.getElementById('userLinks').style.display = 'block';
+      
+      if (userRole === 'admin') {
+      const adminLink = document.createElement('a');
+        adminLink.href = '/admin';
+        adminLink.textContent = 'Admin Dashboard';
+        adminLink.style.marginRight = '10px';
+        document.getElementById('userLinks').prepend(adminLink);
+      }
+    }
+
+    function logout() {
+      localStorage.removeItem('token');
+      localStorage.removeItem('userId');
+      localStorage.removeItem('userName');
+      localStorage.removeItem('userEmail');
+      localStorage.removeItem('userRole');
+      window.location.href = '/';
+    }
+
+    // Set minimum date to today
+   const today = new Date().toISOString().split('T')[0];
+    document.getElementById('journeyDate').setAttribute('min', today);
+
+    // Get bus ID from URL parameters
+  const urlParams = new URLSearchParams(window.location.search);
+  const busId = urlParams.get('busId');
+
+    if (!busId) {
+      document.getElementById('message').className = 'message error';
+      document.getElementById('message').textContent = 'No bus selected. Please select a bus first.';
+      setTimeout(() => {
+        window.location.href = '/buses';
+      }, 2000);
+    }
+
+    document.getElementById('busId').value = busId;
+    
+    // Pre-fill passenger details
+    document.getElementById('passengerName').value = userName || '';
+    document.getElementById('passengerEmail').value = userEmail || '';
+
+    let busPrice = 0;
+
+    // Load bus details
+    async function loadBusDetails() {
+    try {
+      const response = await fetch(`/api/buses/${busId}`);
+      const data = await response.json();
+
+        if (data.success && data.data) {
+        const bus = data.data;
+         busPrice = bus.price;
+
+          document.getElementById('busDetails').innerHTML = `
+            <h3>${bus.name}</h3>
+            <p><strong>Route:</strong> ${bus.route.from} → ${bus.route.to}</p>
+            <p><strong>Departure:</strong> ${bus.timing.departure}</p>
+            <p><strong>Arrival:</strong> ${bus.timing.arrival}</p>
+            <p><strong>Duration:</strong> ${bus.duration}</p>
+            <p><strong>Bus Type:</strong> ${bus.busType}</p>
+            <p><strong>Available Seats:</strong> ${bus.seatsAvailable}</p>
+          `;
+
+          document.getElementById('pricePerSeat').textContent = bus.price;
+        } else {
+          document.getElementById('message').className = 'message error';
+          document.getElementById('message').textContent = 'Bus not found';
+        }
+      } catch (error) {
+      console.error('Error loading bus details:', error);
+        document.getElementById('message').className = 'message error';
+        document.getElementById('message').textContent = 'Error loading bus details';
+      }
+    }
+
+    // Update price calculation
+    document.getElementById('seatNumber').addEventListener('input', (e) => {
+    const numSeats = parseInt(e.target.value) || 1;
+    const total = busPrice * numSeats;
+     
+     document.getElementById('numSeats').textContent = numSeats;
+     document.getElementById('totalPrice').textContent = total;
+    });
+
+    // Handle booking submission
+    document.getElementById('bookingForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+    const messageDiv = document.getElementById('message');
+    const bookingData = {
+       busId: document.getElementById('busId').value,
+       journeyDate: document.getElementById('journeyDate').value,
+       seatNumber: parseInt(document.getElementById('seatNumber').value),
+       passengerName: document.getElementById('passengerName').value,
+       passengerEmail: document.getElementById('passengerEmail').value
+     };
+
+    try {
+      const response = await fetch('/api/bookings', {
+        method: 'POST',
+        headers: {
+           'Content-Type': 'application/json',
+           'Authorization': `Bearer ${token}`
+         },
+         body: JSON.stringify(bookingData)
+       });
+
+      const data = await response.json();
+
+        if (response.ok && data.success) {
+         messageDiv.className = 'message success';
+         messageDiv.textContent = 'Booking confirmed! Your pass ID: ' + data.data.passId;
+          
+          setTimeout(() => {
+            window.location.href = '/my-pass';
+          }, 2000);
+        } else {
+         messageDiv.className = 'message error';
+         messageDiv.textContent = data.message || 'Booking failed';
+        }
+      } catch (error) {
+      console.error('Error creating booking:', error);
+       messageDiv.className = 'message error';
+       messageDiv.textContent = 'Server error. Please try again.';
+      }
+    });
+
+    // Load bus details on page load
+    loadBusDetails();
+  </script>
+</body>
+</html>

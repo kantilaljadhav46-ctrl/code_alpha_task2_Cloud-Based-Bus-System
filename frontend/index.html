@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cloud-Based Bus Pass System - Home</title>
+  <link rel="stylesheet" href="css/style.css?v=1.0.0">
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container">
+      <h1 class="logo">🚌 BusPass System</h1>
+      <ul class="nav-links">
+        <li><a href="/" class="active">Home</a></li>
+        <li><a href="/buses">Buses</a></li>
+        <li id="authLinks">
+          <a href="/login">Login</a>
+          <a href="/register" class="btn-primary">Register</a>
+        </li>
+        <li id="userLinks" style="display: none;">
+          <a href="/my-pass">My Pass</a>
+          <a href="#" onclick="logout()">Logout</a>
+        </li>
+      </ul>
+    </div>
+  </nav>
+
+  <header class="hero">
+    <div class="container">
+      <h2>Welcome to Cloud-Based Bus Pass System</h2>
+      <p>Book your bus passes online with ease and convenience</p>
+      <div class="hero-buttons">
+        <a href="/buses" class="btn btn-large">Browse Buses</a>
+        <a href="/register" class="btn btn-large btn-secondary">Get Started</a>
+      </div>
+    </div>
+  </header>
+
+  <section class="features">
+    <div class="container">
+      <h2 class="section-title">Why Choose Us?</h2>
+      <div class="feature-grid">
+        <div class="feature-card">
+          <div class="feature-icon">🎫</div>
+          <h3>Easy Booking</h3>
+          <p>Book your bus passes in just a few clicks</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">💳</div>
+          <h3>Secure Payment</h3>
+          <p>Safe and secure payment gateway</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">📱</div>
+          <h3>Digital Pass</h3>
+          <p>Get instant digital pass with unique ID</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">🌐</div>
+          <h3>24/7 Access</h3>
+          <p>Access your passes anytime, anywhere</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="container">
+      <p>&copy; 2024 Cloud-Based Bus Pass System. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <script>
+    // Check if user is logged in
+   const token = localStorage.getItem('token');
+   const userRole = localStorage.getItem('userRole');
+
+    if (token) {
+      document.getElementById('authLinks').style.display = 'none';
+      document.getElementById('userLinks').style.display = 'block';
+      
+      // Add admin link if admin
+      if (userRole === 'admin') {
+       const adminLink = document.createElement('a');
+        adminLink.href = '/admin';
+        adminLink.textContent = 'Admin Dashboard';
+        adminLink.style.marginRight = '10px';
+        document.getElementById('userLinks').prepend(adminLink);
+      }
+    }
+
+    function logout() {
+      localStorage.removeItem('token');
+      localStorage.removeItem('userId');
+      localStorage.removeItem('userName');
+      localStorage.removeItem('userEmail');
+      localStorage.removeItem('userRole');
+      window.location.href = '/';
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Available Buses - Bus Pass System</title>
+  <link rel="stylesheet" href="css/style.css?v=1.0.0">
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container">
+      <h1 class="logo">🚌 BusPass System</h1>
+      <ul class="nav-links">
+        <li><a href="/">Home</a></li>
+        <li><a href="/buses" class="active">Buses</a></li>
+        <li id="authLinks">
+          <a href="/login">Login</a>
+          <a href="/register" class="btn-primary">Register</a>
+        </li>
+        <li id="userLinks" style="display: none;">
+          <a href="/my-pass">My Pass</a>
+          <a href="#" onclick="logout()">Logout</a>
+        </li>
+      </ul>
+    </div>
+  </nav>
+
+  <div class="container">
+    <h2 class="page-title">Available Buses</h2>
+    
+    <div id="loadingMessage" class="text-center">
+      <p>Loading buses...</p>
+    </div>
+
+    <div id="busesContainer" class="bus-grid" style="display: none;"></div>
+
+    <div id="noBusesMessage" class="text-center" style="display: none;">
+      <p>No buses available at the moment.</p>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <div class="container">
+      <p>&copy; 2024 Cloud-Based Bus Pass System. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <script>
+    // Check authentication
+   const token = localStorage.getItem('token');
+   const userRole = localStorage.getItem('userRole');
+
+    if (token) {
+      document.getElementById('authLinks').style.display = 'none';
+      document.getElementById('userLinks').style.display = 'block';
+      
+      if (userRole === 'admin') {
+       const adminLink = document.createElement('a');
+        adminLink.href = '/admin';
+        adminLink.textContent = 'Admin Dashboard';
+        adminLink.style.marginRight = '10px';
+        document.getElementById('userLinks').prepend(adminLink);
+      }
+    }
+
+    function logout() {
+      localStorage.removeItem('token');
+      localStorage.removeItem('userId');
+      localStorage.removeItem('userName');
+      localStorage.removeItem('userEmail');
+      localStorage.removeItem('userRole');
+      window.location.reload();
+    }
+
+    // Fetch and display buses
+    async function loadBuses() {
+     try {
+       const response = await fetch('/api/buses');
+       const data = await response.json();
+
+        document.getElementById('loadingMessage').style.display = 'none';
+
+        if (data.success && data.count > 0) {
+         const container = document.getElementById('busesContainer');
+         container.innerHTML = '';
+
+          data.data.forEach(bus => {
+           const busCard = document.createElement('div');
+            busCard.className = 'bus-card';
+            busCard.innerHTML = `
+              <div class="bus-header">
+                <h3>${bus.name}</h3>
+                <span class="bus-type">${bus.busType}</span>
+              </div>
+              <div class="bus-route">
+                <strong>Route:</strong> ${bus.route.from} → ${bus.route.to}
+              </div>
+              <div class="bus-timing">
+                <strong>Departure:</strong> ${bus.timing.departure}<br>
+                <strong>Arrival:</strong> ${bus.timing.arrival}<br>
+                <strong>Duration:</strong> ${bus.duration}
+              </div>
+              <div class="bus-price">
+                <strong>Price:</strong> ₹${bus.price}
+              </div>
+              <div class="bus-seats">
+                <strong>Available Seats:</strong> ${bus.seatsAvailable}/${bus.totalSeats}
+              </div>
+              ${bus.amenities && bus.amenities.length > 0 ? `
+                <div class="bus-amenities">
+                  <strong>Amenities:</strong> ${bus.amenities.join(', ')}
+                </div>
+              ` : ''}
+              <button class="btn btn-block" onclick="selectBus('${bus._id}')">
+                Book Now
+              </button>
+            `;
+           container.appendChild(busCard);
+          });
+
+         container.style.display = 'grid';
+        } else {
+          document.getElementById('noBusesMessage').style.display = 'block';
+        }
+      } catch (error) {
+       console.error('Error loading buses:', error);
+        document.getElementById('loadingMessage').innerHTML = '<p>Error loading buses. Please refresh the page.</p>';
+      }
+    }
+
+    function selectBus(busId) {
+      if (!token) {
+        alert('Please login to book a bus pass');
+        window.location.href = '/login';
+       return;
+      }
+      window.location.href = `/book?busId=${busId}`;
+    }
+
+    // Load buses on page load
+    loadBuses();
+  </script>
+</body>
+</html>
